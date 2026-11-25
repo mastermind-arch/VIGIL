@@ -1,4 +1,5 @@
 from backend.core.database import get_connection
+from backend.services.status_rules import is_valid_transition
 
 
 def update_evidence_status(evidence_id: str, new_status: str):
@@ -19,7 +20,16 @@ def update_evidence_status(evidence_id: str, new_status: str):
         old_status = row[0]
 
         if old_status == new_status:
-            return {"evidence_id": evidence_id, "status": new_status, "changed": False}
+            return {
+                "evidence_id": evidence_id,
+                "status": new_status,
+                "changed": False,
+            }
+
+        if not is_valid_transition(old_status, new_status):
+            raise ValueError(
+                f"Invalid status transition: {old_status} -> {new_status}"
+            )
 
         connection.execute(
             "UPDATE evidence SET preservation_status = ? WHERE evidence_id = ?",
