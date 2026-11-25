@@ -20,3 +20,20 @@ def test_sha256_changes_when_file_content_changes():
     modified_hash = calculate_sha256(file_path)
 
     assert len(modified_hash) == 64
+
+def test_verify_sha256_matches_original_hash():
+    from backend.services.integrity import verify_sha256, calculate_sha256
+
+    file_path = "data/synthetic_integrity_test.txt"
+    expected_hash = calculate_sha256(file_path)
+
+    assert verify_sha256(file_path, expected_hash) is True
+
+
+def test_verify_sha256_detects_mismatch():
+    from backend.services.integrity import verify_sha256
+
+    file_path = "data/synthetic_integrity_test.txt"
+    fake_hash = "0" * 64
+
+    assert verify_sha256(file_path, fake_hash) is False

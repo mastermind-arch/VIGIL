@@ -17,3 +17,10 @@ def calculate_sha256(file_path: str) -> str:
             sha256.update(chunk)
 
     return sha256.hexdigest()
+
+def verify_sha256(file_path: str, expected_hash: str) -> bool:
+    """Verify a file against a previously recorded SHA-256 hash."""
+
+    actual_hash = calculate_sha256(file_path)
+
+    return actual_hash.lower() == expected_hash.strip().lower()
