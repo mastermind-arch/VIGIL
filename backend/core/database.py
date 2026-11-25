@@ -20,9 +20,11 @@ def initialize_database():
                 source TEXT NOT NULL,
                 preservation_status TEXT NOT NULL DEFAULT 'pending',
                 priority TEXT NOT NULL DEFAULT 'medium',
-                priority_reason TEXT DEFAULT ''
+                priority_reason TEXT DEFAULT '',
+                created_at TEXT
             )
         """)
+
 
 def save_evidence(item):
     with get_connection() as connection:
@@ -30,8 +32,8 @@ def save_evidence(item):
             """
             INSERT INTO evidence (
                 evidence_id, evidence_type, description, source,
-                preservation_status, priority, priority_reason
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                preservation_status, priority, priority_reason, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             """,
             (
                 item.evidence_id,
@@ -43,10 +45,49 @@ def save_evidence(item):
                 item.priority_reason,
             ),
         )
+
+        result = connection.execute(
+            "SELECT created_at FROM evidence WHERE evidence_id = ?",
+            (item.evidence_id,),
+        ).fetchone()
+
+        connection.execute(
+            """
+            INSERT INTO audit_logs (evidence_id, action, details)
+            VALUES (?, ?, ?)
+            """,
+            (
+                item.evidence_id,
+                "EVIDENCE_REGISTERED",
+                "Evidence record created in VIGIL",
+            ),
+        )
+
+        return result[0]
+
+
 def get_all_evidence():
     with get_connection() as connection:
         rows = connection.execute(
-            "SELECT evidence_id, evidence_type, description, source, preservation_status, priority, priority_reason FROM evidence"
+            """
+            SELECT evidence_id, evidence_type, description, source,
+                   preservation_status, priority, priority_reason, created_at
+            FROM evidence
+            """
+        ).fetchall()
+
+    return rows
+
+def get_audit_history(evidence_id):
+    with get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT action, details, timestamp
+            FROM audit_logs
+            WHERE evidence_id = ?
+            ORDER BY id ASC
+            """,
+            (evidence_id,),
         ).fetchall()
 
     return rows
