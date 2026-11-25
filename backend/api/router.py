@@ -1,3 +1,5 @@
+import re
+from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from backend.schemas.evidence import EvidenceItem
 from backend.core.database import save_evidence, get_all_evidence, get_audit_history, save_evidence_link, get_evidence_links, evidence_exists
@@ -6,6 +8,7 @@ from backend.services.priority_engine import assess_priority
 from backend.schemas.status_update import StatusUpdate
 from backend.services.status_service import update_evidence_status
 from backend.services.integrity import calculate_sha256, verify_sha256
+from backend.services.integrity_history import record_verification, get_verification_history
 
 router = APIRouter(prefix="/api/v1")
 
@@ -141,24 +144,23 @@ def integrity_verify(payload: dict):
     filename = payload.get("filename")
     expected_hash = payload.get("expected_hash")
 
-    if not filename or not expected_hash:
-        raise HTTPException(
-            status_code=400,
-            detail="Filename and expected hash are required.",
-        )
+    if not isinstance(filename, str) or not isinstance(expected_hash, str) or not filename or not expected_hash:
+        raise HTTPException(status_code=400, detail="Filename and expected hash are required.")
+
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", filename) or filename in {".", ".."}:
+        raise HTTPException(status_code=400, detail="Invalid test filename.")
 
     data_dir = (Path(__file__).resolve().parents[2] / "data").resolve()
     file_path = (data_dir / filename).resolve()
 
     if file_path.parent != data_dir or not file_path.is_file():
-        raise HTTPException(
-            status_code=404,
-            detail="Test file not found in the permitted data directory.",
-        )
+        raise HTTPException(status_code=404, detail="Test file not found in the permitted data directory.")
 
     try:
         actual_hash = calculate_sha256(str(file_path))
         verified = verify_sha256(str(file_path), expected_hash)
+
+        record_verification(filename, actual_hash, expected_hash, verified)
 
         return {
             "filename": filename,
@@ -166,9 +168,12 @@ def integrity_verify(payload: dict):
             "verified": verified,
             "message": "Hash matches." if verified else "Hash mismatch.",
         }
+    except HTTPException:
+        raise
     except Exception:
-        raise HTTPException(
-            status_code=400,
-            detail="Integrity verification could not be completed.",
-        )
-from pathlib import Path
+        raise HTTPException(status_code=400, detail="Integrity verification could not be completed.")
+
+
+@router.get("/integrity/history")
+def integrity_history():
+    return get_verification_history()

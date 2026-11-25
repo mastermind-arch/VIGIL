@@ -1,0 +1,30 @@
+[
+  {
+    "filename": "integrity_test.txt",
+    "actual_sha256": "a713cc50b0bb15fb2b662999d68fbfcf8d27d39b1002ff9f498051293a3ddb6c",
+    "expected_sha256": "a713cc50b0bb15fb2b662999d68fbfcf8d27d39b1002ff9f498051293a3ddb6",
+    "verified": false,
+    "timestamp": "2026-11-25T21:08:50.054736+00:00"
+  },
+  {
+    "filename": "integrity_test.txt",
+    "actual_sha256": "a713cc50b0bb15fb2b662999d68fbfcf8d27d39b1002ff9f498051293a3ddb6c",
+    "expected_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "verified": false,
+    "timestamp": "2026-11-25T21:09:20.744314+00:00"
+  },
+  {
+    "filename": "integrity_test.txt",
+    "actual_sha256": "a713cc50b0bb15fb2b662999d68fbfcf8d27d39b1002ff9f498051293a3ddb6c",
+    "expected_sha256": "a713cc50b0bb15fb2b662999d68fbfcf8d27d39b1002ff9f498051293a3ddb6",
+    "verified": false,
+    "timestamp": "2026-11-25T21:09:33.451500+00:00"
+  },
+  {
+    "filename": "integrity_test.txt",
+    "actual_sha256": "a713cc50b0bb15fb2b662999d68fbfcf8d27d39b1002ff9f498051293a3ddb6c",
+    "expected_sha256": "a713cc50b0bb15fb2b662999d68fbfcf8d27d39b1002ff9f498051293a3ddb6c",
+    "verified": true,
+    "timestamp": "2026-11-25T21:10:59.294045+00:00"
+  }
+]
