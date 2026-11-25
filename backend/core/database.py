@@ -91,3 +91,71 @@ def get_audit_history(evidence_id):
         ).fetchall()
 
     return rows
+
+def initialize_dependency_table():
+    with get_connection() as connection:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS evidence_links (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                source_id TEXT NOT NULL,
+                target_id TEXT NOT NULL,
+                relationship TEXT NOT NULL,
+                explanation TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(source_id, target_id, relationship)
+            )
+        """)
+
+
+def save_evidence_link(link):
+    initialize_dependency_table()
+
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO evidence_links (
+                source_id, target_id, relationship, explanation
+            ) VALUES (?, ?, ?, ?)
+            """,
+            (
+                link["source_id"],
+                link["target_id"],
+                link["relationship"],
+                link["explanation"],
+            ),
+        )
+
+
+def get_evidence_links(evidence_id=None):
+    initialize_dependency_table()
+
+    with get_connection() as connection:
+        if evidence_id:
+            rows = connection.execute(
+                """
+                SELECT source_id, target_id, relationship, explanation, created_at
+                FROM evidence_links
+                WHERE source_id = ? OR target_id = ?
+                ORDER BY id ASC
+                """,
+                (evidence_id, evidence_id),
+            ).fetchall()
+        else:
+            rows = connection.execute(
+                """
+                SELECT source_id, target_id, relationship, explanation, created_at
+                FROM evidence_links
+                ORDER BY id ASC
+                """
+            ).fetchall()
+
+    return rows
+
+def evidence_exists(evidence_id):
+    with get_connection() as connection:
+        result = connection.execute(
+            "SELECT 1 FROM evidence WHERE evidence_id = ?",
+            (evidence_id,),
+        ).fetchone()
+
+    return result is not None

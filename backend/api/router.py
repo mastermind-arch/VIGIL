@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from backend.schemas.evidence import EvidenceItem
-from backend.core.database import save_evidence, get_all_evidence, get_audit_history
+from backend.core.database import save_evidence, get_all_evidence, get_audit_history, save_evidence_link, get_evidence_links, evidence_exists
+from backend.services.dependency_engine import validate_link
 from backend.services.priority_engine import assess_priority
 from backend.schemas.status_update import StatusUpdate
 from backend.services.status_service import update_evidence_status
@@ -84,3 +85,47 @@ def read_evidence_audit(evidence_id: str):
         }
         for row in history
     ]
+
+
+@router.post("/evidence-links")
+def create_evidence_link(link: dict):
+    required_fields = {"source_id", "target_id", "relationship", "explanation"}
+
+    if not required_fields.issubset(link):
+        raise HTTPException(
+            status_code=400,
+            detail="Missing required link fields.",
+        )
+
+    if not evidence_exists(link["source_id"]) or not evidence_exists(link["target_id"]):`n        raise HTTPException(status_code=404, detail="Source or target evidence not found.")`n`n    if not validate_link(link):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid evidence link.",
+        )
+
+    try:
+        save_evidence_link(link)
+        return {"message": "Evidence link saved.", **link}
+    except Exception:
+        raise HTTPException(
+            status_code=409,
+            detail="Link already exists or database error occurred.",
+        )
+
+
+@router.get("/evidence-links")
+def list_evidence_links(evidence_id: str | None = None):
+    rows = get_evidence_links(evidence_id)
+
+    return [
+        {
+            "source_id": row[0],
+            "target_id": row[1],
+            "relationship": row[2],
+            "explanation": row[3],
+            "created_at": row[4],
+        }
+        for row in rows
+    ]
+
+
