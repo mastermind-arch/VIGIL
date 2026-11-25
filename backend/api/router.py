@@ -97,7 +97,10 @@ def create_evidence_link(link: dict):
             detail="Missing required link fields.",
         )
 
-    if not evidence_exists(link["source_id"]) or not evidence_exists(link["target_id"]):`n        raise HTTPException(status_code=404, detail="Source or target evidence not found.")`n`n    if not validate_link(link):
+    if not evidence_exists(link["source_id"]) or not evidence_exists(link["target_id"]):
+        raise HTTPException(status_code=404, detail="Source or target evidence not found.")
+
+    if not validate_link(link):
         raise HTTPException(
             status_code=400,
             detail="Invalid evidence link.",
@@ -127,5 +130,6 @@ def list_evidence_links(evidence_id: str | None = None):
         }
         for row in rows
     ]
+
 
 
