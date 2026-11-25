@@ -1,15 +1,21 @@
 from fastapi import FastAPI
 
+from backend.core.config import settings
+from backend.api.router import router
+
 app = FastAPI(
-    title="VIGIL",
-    description="Digital Evidence Preservation Intelligence",
-    version="1.0.0"
+    title=settings.PROJECT_NAME,
+    description=settings.PROJECT_DESCRIPTION,
+    version=settings.PROJECT_VERSION,
 )
+
+app.include_router(router)
+
 
 @app.get("/")
 def home():
     return {
-        "project": "VIGIL",
+        "project": settings.PROJECT_NAME,
         "message": "Know What Matters. Preserve What May Disappear.",
-        "status": "System Online"
+        "status": "System Online",
     }
