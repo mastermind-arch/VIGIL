@@ -5,6 +5,7 @@ from backend.services.dependency_engine import validate_link
 from backend.services.priority_engine import assess_priority
 from backend.schemas.status_update import StatusUpdate
 from backend.services.status_service import update_evidence_status
+from backend.services.integrity import calculate_sha256, verify_sha256
 
 router = APIRouter(prefix="/api/v1")
 
@@ -133,3 +134,41 @@ def list_evidence_links(evidence_id: str | None = None):
 
 
 
+
+
+@router.post("/integrity/verify")
+def integrity_verify(payload: dict):
+    filename = payload.get("filename")
+    expected_hash = payload.get("expected_hash")
+
+    if not filename or not expected_hash:
+        raise HTTPException(
+            status_code=400,
+            detail="Filename and expected hash are required.",
+        )
+
+    data_dir = (Path(__file__).resolve().parents[2] / "data").resolve()
+    file_path = (data_dir / filename).resolve()
+
+    if file_path.parent != data_dir or not file_path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="Test file not found in the permitted data directory.",
+        )
+
+    try:
+        actual_hash = calculate_sha256(str(file_path))
+        verified = verify_sha256(str(file_path), expected_hash)
+
+        return {
+            "filename": filename,
+            "actual_sha256": actual_hash,
+            "verified": verified,
+            "message": "Hash matches." if verified else "Hash mismatch.",
+        }
+    except Exception:
+        raise HTTPException(
+            status_code=400,
+            detail="Integrity verification could not be completed.",
+        )
+from pathlib import Path

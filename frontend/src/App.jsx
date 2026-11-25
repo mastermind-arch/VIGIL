@@ -1,0 +1,283 @@
+import { useEffect, useState } from "react";
+import {
+  Shield, LayoutDashboard, BriefcaseBusiness, ClipboardList, Database,
+  Network, Clock3, Fingerprint, History, FileText, Settings, Search,
+  Bell, ChevronDown, ArrowUpRight, AlertTriangle, CheckCircle2,
+  Activity, Users, CircleDot
+} from "lucide-react";
+import { getEvidence } from "./api";
+import EvidenceRegistry from "./EvidenceRegistry";
+import IntegrityDesk from "./IntegrityDesk";
+
+const navigation = [
+  { icon: LayoutDashboard, label: "Command Center" },
+  { icon: BriefcaseBusiness, label: "Cases" },
+  { icon: ClipboardList, label: "Task Desk" },
+  { icon: Database, label: "Evidence Registry" },
+  { icon: Network, label: "Evidence Map" },
+  { icon: Clock3, label: "Timeline" },
+  { icon: Fingerprint, label: "Integrity Desk" },
+  { icon: History, label: "Audit Trail" },
+  { icon: FileText, label: "Reports" },
+  { icon: Settings, label: "Administration" },
+];
+
+function App() {
+  const [evidence, setEvidence] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [activePage, setActivePage] = useState("Command Center");
+
+  useEffect(() => {
+    const loadEvidence = async () => {
+      try {
+        const data = await getEvidence();
+        setEvidence(data);
+        setError("");
+      } catch {
+        setError("Unable to load evidence from the backend.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadEvidence();
+  }, []);
+
+  const pendingCount = evidence.filter(
+    (item) => item.preservation_status === "pending"
+  ).length;
+
+  const requestedCount = evidence.filter(
+    (item) => item.preservation_status === "requested"
+  ).length;
+
+  const highPriorityCount = evidence.filter(
+    (item) => item.priority === "high"
+  ).length;
+
+  const metrics = [
+    { title: "Active Cases", value: "0", subtitle: "No cases registered", icon: BriefcaseBusiness },
+    { title: "Evidence Records", value: loading ? "..." : evidence.length, subtitle: "Live records from database", icon: Database },
+    { title: "Open Tasks", value: "0", subtitle: "Task module not connected", icon: ClipboardList },
+    { title: "Pending Preservation", value: loading ? "..." : pendingCount, subtitle: "Records awaiting action", icon: CheckCircle2 },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#111A18] text-[#E8EDE8] flex">
+      <aside className="w-64 shrink-0 border-r border-white/10 bg-[#17221E] p-5 flex flex-col">
+        <div className="flex items-center gap-3 mb-9">
+          <div className="h-10 w-10 rounded-xl bg-[#D6A342] flex items-center justify-center text-[#111A18]">
+            <Shield size={22} />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-wider">VIGIL</h1>
+            <p className="text-xs text-[#A6B7AA]">Evidence Workflow</p>
+          </div>
+        </div>
+
+        <p className="text-xs uppercase tracking-widest text-[#82966C] mb-4">Workspace</p>
+        <nav className="space-y-1.5">
+          {navigation.map(({ icon: Icon, label }) => (
+            <button
+              key={label}
+              onClick={() => setActivePage(label)}
+              className={`w-full text-left flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${
+                activePage === label
+                  ? "bg-[#284438] text-white"
+                  : "text-[#A6B7AA] hover:bg-white/5 hover:text-white"
+              }`}
+            >
+              <Icon size={18} />
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="mt-auto pt-8">
+          <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+            <div className="flex items-center gap-2 text-[#D6A342]">
+              <Shield size={16} />
+              <p className="text-sm font-medium">Demo Workspace</p>
+            </div>
+            <p className="text-xs text-[#A6B7AA] mt-2 leading-5">
+              Synthetic data only. Human review is essential.
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      <main className="flex-1 min-w-0">
+        <header className="h-[76px] border-b border-white/10 flex items-center justify-between px-8">
+          <div>
+            <h2 className="text-base font-semibold">{activePage}</h2>
+            <p className="text-xs text-[#A6B7AA] mt-1">Operational workspace</p>
+          </div>
+          <div className="flex items-center gap-5">
+            <button className="text-[#A6B7AA] hover:text-white"><Search size={19}/></button>
+            <button className="text-[#A6B7AA] hover:text-white"><Bell size={19}/></button>
+            <div className="flex items-center gap-3 border-l border-white/10 pl-5">
+              <div className="h-9 w-9 rounded-full bg-[#284438] flex items-center justify-center text-sm font-semibold">V</div>
+              <div>
+                <p className="text-sm font-medium">VIGIL Operator</p>
+                <p className="text-xs text-[#A6B7AA]">Demo workspace</p>
+              </div>
+              <ChevronDown size={16}/>
+            </div>
+          </div>
+        </header>
+
+        {activePage === "Integrity Desk" ? (
+          <div className="p-8 max-w-[1700px] mx-auto">
+            <IntegrityDesk />
+          </div>
+        ) : activePage === "Evidence Registry" ? (
+          <div className="p-8 max-w-[1700px] mx-auto">
+            {error && <p className="text-red-300 mb-4">{error}</p>}
+            <EvidenceRegistry evidence={evidence} loading={loading} />
+          </div>
+        ) : activePage === "Command Center" ? (
+          <div className="p-8 max-w-[1700px] mx-auto">
+            <div className="flex flex-wrap justify-between items-end gap-4 mb-7">
+              <div>
+                <div className="flex items-center gap-2 text-[#D6A342] text-xs font-semibold tracking-widest">
+                  <Activity size={15}/> OPERATIONS
+                </div>
+                <h3 className="text-3xl font-semibold mt-3">Command Center</h3>
+                <p className="text-sm text-[#A6B7AA] mt-2">Overview of recorded activity and workflow status.</p>
+              </div>
+              <span className="text-xs border border-[#D6A342]/30 bg-[#D6A342]/10 text-[#D6A342] px-3 py-2 rounded-lg">
+                SYNTHETIC DEMO DATA
+              </span>
+            </div>
+
+            {error && (
+              <div className="rounded-xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-300 mb-5">
+                {error} Check whether the backend server is running.
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+              {metrics.map(({ title, value, subtitle, icon: Icon }) => (
+                <div key={title} className="rounded-2xl border border-white/10 bg-[#1C2924] p-5 hover:border-[#D6A342]/30 transition">
+                  <div className="flex justify-between items-start">
+                    <p className="text-sm text-[#A6B7AA]">{title}</p>
+                    <Icon size={19} className="text-[#D6A342]"/>
+                  </div>
+                  <h4 className="text-3xl font-semibold mt-5">{value}</h4>
+                  <p className="text-xs text-[#82966C] mt-2">{subtitle}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 2xl:grid-cols-3 gap-5 mt-6">
+              <section className="2xl:col-span-2 rounded-2xl border border-white/10 bg-[#1C2924] overflow-hidden">
+                <div className="p-6 flex justify-between items-center border-b border-white/10">
+                  <div>
+                    <h4 className="font-semibold">Case Overview</h4>
+                    <p className="text-xs text-[#A6B7AA] mt-1">Registered case workspace</p>
+                  </div>
+                  <button className="text-xs text-[#D6A342] flex items-center gap-1">View workspace <ArrowUpRight size={14}/></button>
+                </div>
+                <div className="p-10 text-center border-b border-white/5">
+                  <BriefcaseBusiness size={30} className="mx-auto text-[#82966C]"/>
+                  <p className="text-sm font-medium mt-4">No cases registered yet</p>
+                  <p className="text-xs text-[#A6B7AA] mt-2">Cases will appear here after they are recorded.</p>
+                </div>
+                <div className="p-4 text-xs text-[#82966C]">Case management module is not yet connected.</div>
+              </section>
+
+              <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle size={18} className="text-[#D6A342]"/>
+                  <h4 className="font-semibold">Review & Follow-ups</h4>
+                </div>
+                <div className="mt-5 space-y-3">
+                  <div className="rounded-xl border border-[#D6A342]/20 bg-[#D6A342]/5 p-4">
+                    <div className="flex justify-between items-center">
+                      <p className="text-sm font-medium">Pending Preservation</p>
+                      <CircleDot size={15} className="text-[#D6A342]"/>
+                    </div>
+                    <p className="text-xs text-[#A6B7AA] mt-2">{loading ? "Loading..." : `${pendingCount} records pending`}</p>
+                  </div>
+                  <div className="rounded-xl border border-white/5 bg-white/[0.03] p-4">
+                    <p className="text-sm font-medium">Preservation Requested</p>
+                    <p className="text-xs text-[#A6B7AA] mt-2">{loading ? "Loading..." : `${requestedCount} records`}</p>
+                  </div>
+                  <div className="rounded-xl border border-white/5 bg-white/[0.03] p-4">
+                    <p className="text-sm font-medium">High Priority Records</p>
+                    <p className="text-xs text-[#A6B7AA] mt-2">{loading ? "Loading..." : `${highPriorityCount} records`}</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 mt-6">
+              <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-semibold">Recent Evidence Records</h4>
+                  <History size={18} className="text-[#D6A342]"/>
+                </div>
+                <div className="mt-5 space-y-4">
+                  {loading ? (
+                    <p className="text-sm text-[#A6B7AA]">Loading records...</p>
+                  ) : evidence.length === 0 ? (
+                    <p className="text-sm text-[#A6B7AA]">No evidence records available.</p>
+                  ) : evidence.slice(-5).reverse().map((item) => (
+                    <div key={item.evidence_id} className="flex gap-4 items-start border-b border-white/5 pb-4 last:border-0">
+                      <div className="mt-1 h-2 w-2 rounded-full bg-[#D6A342]"/>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium">{item.evidence_id}</p>
+                        <p className="text-xs text-[#A6B7AA] mt-1">{item.evidence_type} · {item.description}</p>
+                      </div>
+                      <span className="text-xs text-[#82966C] shrink-0">{item.preservation_status}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-semibold">Team Workload</h4>
+                  <Users size={18} className="text-[#D6A342]"/>
+                </div>
+                <div className="mt-5 rounded-xl border border-dashed border-white/10 p-8 text-center">
+                  <Users size={28} className="mx-auto text-[#82966C]"/>
+                  <p className="text-sm font-medium mt-3">Assignment overview</p>
+                  <p className="text-xs text-[#A6B7AA] mt-2">Workload will be based on authorized assignment data.</p>
+                </div>
+              </section>
+            </div>
+
+            <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6 mt-6">
+              <h4 className="font-semibold">Operational Principles</h4>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+                {[
+                  ["Traceability", "Documented actions and record history."],
+                  ["Integrity", "Integrity verification with recorded results."],
+                  ["Human Review", "Workflow indicators do not replace judgement."],
+                ].map(([title, desc]) => (
+                  <div key={title} className="rounded-xl border border-white/10 p-4">
+                    <p className="text-[#D6A342] text-sm font-medium">{title}</p>
+                    <p className="text-sm text-[#A6B7AA] mt-2">{desc}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        ) : (
+          <div className="p-8 max-w-[1700px] mx-auto">
+            <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-10 text-center">
+              <Shield size={32} className="mx-auto text-[#D6A342]"/>
+              <h3 className="text-xl font-semibold mt-4">{activePage}</h3>
+              <p className="text-sm text-[#A6B7AA] mt-3">
+                This module is planned and will be implemented in the next development stages.
+              </p>
+            </section>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default App;
