@@ -244,10 +244,13 @@ def get_case_evidence(case_id):
     with get_connection() as connection:
         rows = connection.execute(
             """
-            SELECT evidence_id, linked_at
-            FROM case_evidence
-            WHERE case_id = ?
-            ORDER BY id DESC
+            SELECT ce.evidence_id, ce.linked_at,
+                   e.evidence_type, e.description, e.source,
+                   e.preservation_status, e.priority
+            FROM case_evidence ce
+            LEFT JOIN evidence e ON e.evidence_id = ce.evidence_id
+            WHERE ce.case_id = ?
+            ORDER BY ce.id DESC
             """,
             (case_id,),
         ).fetchall()

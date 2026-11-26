@@ -505,9 +505,20 @@ const [caseEvidenceMessage, setCaseEvidenceMessage] = useState("");
                 ) : (
                   <div className="space-y-2">
                     {caseEvidence.map((item) => (
-                      <div key={item.evidence_id} className="rounded-xl border border-white/10 p-4 flex justify-between gap-4">
-                        <span className="text-sm">{item.evidence_id}</span>
-                        <span className="text-xs text-[#82966C]">{item.linked_at}</span>
+                      <div key={item.evidence_id} className="rounded-xl border border-white/10 bg-[#24332C] p-5 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-semibold text-[#D6A342]">{item.evidence_id}</span>
+                          <span className="text-xs text-[#82966C]">{item.linked_at}</span>
+                        </div>
+                        <div className="text-sm text-white/80">
+                          <p><strong>Type:</strong> {item.evidence_type || "N/A"}</p>
+                          <p><strong>Description:</strong> {item.description || "N/A"}</p>
+                          <p><strong>Source:</strong> {item.source || "N/A"}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <span className="rounded-lg bg-white/5 px-3 py-1 text-xs">Status: {item.preservation_status || "N/A"}</span>
+                          <span className="rounded-lg bg-white/5 px-3 py-1 text-xs">Priority: {item.priority || "N/A"}</span>
+                        </div>
                       </div>
                     ))}
                   </div>

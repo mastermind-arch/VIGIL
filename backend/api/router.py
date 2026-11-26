@@ -368,7 +368,15 @@ def list_case_evidence(case_id: str):
     rows = get_case_evidence(case_id)
 
     return [
-        {"evidence_id": row[0], "linked_at": row[1]}
+        {
+            "evidence_id": row[0],
+            "linked_at": row[1],
+            "evidence_type": row[2],
+            "description": row[3],
+            "source": row[4],
+            "preservation_status": row[5],
+            "priority": row[6],
+        }
         for row in rows
     ]
 from backend.core.database import initialize_case_evidence_table
