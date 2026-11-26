@@ -217,3 +217,52 @@ def case_exists(case_id):
         ).fetchone()
 
     return result is not None
+def initialize_case_evidence_table():
+    with get_connection() as connection:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS case_evidence (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                case_id TEXT NOT NULL,
+                evidence_id INTEGER NOT NULL,
+                linked_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(case_id, evidence_id)
+            )
+        """)
+
+def link_evidence_to_case(case_id, evidence_id):
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO case_evidence (case_id, evidence_id)
+            VALUES (?, ?)
+            """,
+            (case_id, evidence_id),
+        )
+
+
+def get_case_evidence(case_id):
+    with get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT evidence_id, linked_at
+            FROM case_evidence
+            WHERE case_id = ?
+            ORDER BY id DESC
+            """,
+            (case_id,),
+        ).fetchall()
+
+    return rows
+
+
+def case_evidence_exists(case_id, evidence_id):
+    with get_connection() as connection:
+        result = connection.execute(
+            """
+            SELECT 1 FROM case_evidence
+            WHERE case_id = ? AND evidence_id = ?
+            """,
+            (case_id, evidence_id),
+        ).fetchone()
+
+    return result is not None

@@ -326,3 +326,46 @@ def list_cases():
         }
         for row in rows
     ]
+
+from backend.core.database import link_evidence_to_case, get_case_evidence, case_evidence_exists
+
+@router.post("/cases/{case_id}/evidence")
+def add_evidence_to_case(case_id: str, payload: dict):
+    initialize_case_evidence_table()
+
+    if not case_exists(case_id):
+        raise HTTPException(status_code=404, detail="Case not found.")
+
+    evidence_id = payload.get("evidence_id")
+
+    if not isinstance(evidence_id, int) or isinstance(evidence_id, bool):
+        raise HTTPException(status_code=400, detail="A valid evidence_id is required.")
+
+    if case_evidence_exists(case_id, evidence_id):
+        raise HTTPException(status_code=409, detail="Evidence is already linked to this case.")
+
+    try:
+        link_evidence_to_case(case_id, evidence_id)
+        return {
+            "case_id": case_id,
+            "evidence_id": evidence_id,
+            "message": "Evidence linked to case successfully.",
+        }
+    except Exception:
+        raise HTTPException(status_code=400, detail="Unable to link evidence.")
+
+
+@router.get("/cases/{case_id}/evidence")
+def list_case_evidence(case_id: str):
+    initialize_case_evidence_table()
+
+    if not case_exists(case_id):
+        raise HTTPException(status_code=404, detail="Case not found.")
+
+    rows = get_case_evidence(case_id)
+
+    return [
+        {"evidence_id": row[0], "linked_at": row[1]}
+        for row in rows
+    ]
+from backend.core.database import initialize_case_evidence_table
