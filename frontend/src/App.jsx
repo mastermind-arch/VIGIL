@@ -5,7 +5,7 @@ import {
   Bell, ChevronDown, ArrowUpRight, AlertTriangle, CheckCircle2,
   Activity, Users, CircleDot
 } from "lucide-react";
-import { getEvidence } from "./api";
+import { getEvidence, getCases, createCase } from "./api";
 import EvidenceRegistry from "./EvidenceRegistry";
 import IntegrityDesk from "./IntegrityDesk";
 
@@ -24,6 +24,12 @@ const navigation = [
 
 function App() {
   const [evidence, setEvidence] = useState([]);
+  const [cases, setCases] = useState([]);
+  const [showCaseForm, setShowCaseForm] = useState(false);
+  const [newCaseId, setNewCaseId] = useState("");
+  const [newCaseTitle, setNewCaseTitle] = useState("");
+  const [newCaseDescription, setNewCaseDescription] = useState("");
+  const [caseMessage, setCaseMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activePage, setActivePage] = useState("Command Center");
@@ -32,7 +38,9 @@ function App() {
     const loadEvidence = async () => {
       try {
         const data = await getEvidence();
+        const caseData = await getCases();
         setEvidence(data);
+        setCases(caseData);
         setError("");
       } catch {
         setError("Unable to load evidence from the backend.");
@@ -42,6 +50,37 @@ function App() {
     };
     loadEvidence();
   }, []);
+
+  const handleCreateCase = async (event) => {
+    event.preventDefault();
+    setCaseMessage("");
+
+    if (!newCaseId.trim() || !newCaseTitle.trim()) {
+      setCaseMessage("Case ID and title are required.");
+      return;
+    }
+
+    try {
+      await createCase({
+        case_id: newCaseId.trim(),
+        title: newCaseTitle.trim(),
+        description: newCaseDescription.trim(),
+        status: "open",
+      });
+
+      const refreshedCases = await getCases();
+      setCases(refreshedCases);
+      setNewCaseId("");
+      setNewCaseTitle("");
+      setNewCaseDescription("");
+      setShowCaseForm(false);
+      setCaseMessage("Case created successfully.");
+    } catch (error) {
+      setCaseMessage(
+        error?.response?.data?.detail || "Unable to create case."
+      );
+    }
+  };
 
   const pendingCount = evidence.filter(
     (item) => item.preservation_status === "pending"
@@ -56,7 +95,7 @@ function App() {
   ).length;
 
   const metrics = [
-    { title: "Active Cases", value: "0", subtitle: "No cases registered", icon: BriefcaseBusiness },
+    { title: "Active Cases", value: cases.length, subtitle: "Live cases from database", icon: BriefcaseBusiness },
     { title: "Evidence Records", value: loading ? "..." : evidence.length, subtitle: "Live records from database", icon: Database },
     { title: "Open Tasks", value: "0", subtitle: "Task module not connected", icon: ClipboardList },
     { title: "Pending Preservation", value: loading ? "..." : pendingCount, subtitle: "Records awaiting action", icon: CheckCircle2 },
@@ -178,12 +217,29 @@ function App() {
                   </div>
                   <button className="text-xs text-[#D6A342] flex items-center gap-1">View workspace <ArrowUpRight size={14}/></button>
                 </div>
-                <div className="p-10 text-center border-b border-white/5">
-                  <BriefcaseBusiness size={30} className="mx-auto text-[#82966C]"/>
-                  <p className="text-sm font-medium mt-4">No cases registered yet</p>
-                  <p className="text-xs text-[#A6B7AA] mt-2">Cases will appear here after they are recorded.</p>
+                <div className="p-6 border-b border-white/5">
+                  {cases.length === 0 ? (
+                    <div className="py-8 text-center">
+                      <BriefcaseBusiness size={30} className="mx-auto text-[#82966C]"/>
+                      <p className="text-sm font-medium mt-4">No cases registered yet</p>
+                      <p className="text-xs text-[#A6B7AA] mt-2">Cases will appear here after they are recorded.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {cases.slice(0, 5).map((caseItem) => (
+                        <div key={caseItem.case_id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/5 bg-white/[0.02] p-4">
+                          <div className="min-w-0">
+                            <p className="text-xs text-[#D6A342] font-medium">{caseItem.case_id}</p>
+                            <p className="text-sm font-medium mt-1">{caseItem.title}</p>
+                            <p className="text-xs text-[#A6B7AA] mt-1">{caseItem.description}</p>
+                          </div>
+                          <span className="text-xs px-3 py-1 rounded-full border border-[#82966C]/30 text-[#A6B7AA]">{caseItem.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <div className="p-4 text-xs text-[#82966C]">Case management module is not yet connected.</div>
+                <div className="p-4 text-xs text-[#82966C]">{cases.length} case(s) loaded from the database.</div>
               </section>
 
               <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6">
@@ -262,6 +318,115 @@ function App() {
                   </div>
                 ))}
               </div>
+            </section>
+          </div>
+        ) : activePage === "Cases" ? (
+          <div className="p-8 max-w-[1700px] mx-auto">
+            <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
+              <div>
+                <h2 className="text-2xl font-semibold">Case Management</h2>
+                <p className="text-sm text-[#A6B7AA] mt-2">Manage registered demonstration cases.</p>
+              </div>
+              <button
+                onClick={() => setActivePage("Command Center")}
+                className="px-4 py-2 rounded-xl border border-white/10 text-sm hover:bg-white/5"
+              >
+                Back to Command Center
+              </button>
+            </div>
+
+            <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6 mb-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h3 className="font-semibold">Create New Case</h3>
+                  <p className="text-xs text-[#A6B7AA] mt-1">Register a synthetic demonstration case.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCaseForm((value) => !value)}
+                  className="px-4 py-2 rounded-xl bg-[#D6A342] text-[#111A18] text-sm font-medium"
+                >
+                  {showCaseForm ? "Cancel" : "+ Create Case"}
+                </button>
+              </div>
+
+              {showCaseForm && (
+                <form onSubmit={handleCreateCase} className="mt-6 space-y-4">
+                  <div>
+                    <label className="block text-xs text-[#A6B7AA] mb-2">Case ID</label>
+                    <input
+                      value={newCaseId}
+                      onChange={(event) => setNewCaseId(event.target.value)}
+                      placeholder="e.g. VIGIL-DEMO-002"
+                      className="w-full rounded-xl bg-[#111A18] border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#D6A342]"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-[#A6B7AA] mb-2">Case Title</label>
+                    <input
+                      value={newCaseTitle}
+                      onChange={(event) => setNewCaseTitle(event.target.value)}
+                      placeholder="Enter case title"
+                      className="w-full rounded-xl bg-[#111A18] border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#D6A342]"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-[#A6B7AA] mb-2">Description</label>
+                    <textarea
+                      value={newCaseDescription}
+                      onChange={(event) => setNewCaseDescription(event.target.value)}
+                      placeholder="Describe the synthetic demonstration case"
+                      rows={3}
+                      className="w-full rounded-xl bg-[#111A18] border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#D6A342]"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="px-5 py-3 rounded-xl bg-[#D6A342] text-[#111A18] text-sm font-semibold"
+                  >
+                    Save Case
+                  </button>
+                </form>
+              )}
+
+              {caseMessage && (
+                <p className="text-sm text-[#D6A342] mt-4">{caseMessage}</p>
+              )}
+            </section>
+
+            <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="font-semibold">Registered Cases</h3>
+                <span className="text-xs text-[#D6A342]">{cases.length} total</span>
+              </div>
+
+              {cases.length === 0 ? (
+                <div className="text-center py-12">
+                  <BriefcaseBusiness size={32} className="mx-auto text-[#82966C]"/>
+                  <p className="mt-4 text-sm">No cases registered.</p>
+                  <p className="text-xs text-[#A6B7AA] mt-2">Registered cases will appear here.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {cases.map((caseItem) => (
+                    <div key={caseItem.case_id} className="rounded-xl border border-white/10 p-5">
+                      <div className="flex flex-wrap justify-between gap-4">
+                        <div>
+                          <p className="text-xs text-[#D6A342] font-medium">{caseItem.case_id}</p>
+                          <h4 className="font-medium mt-2">{caseItem.title}</h4>
+                        </div>
+                        <span className="px-3 py-1 h-fit rounded-full border border-[#82966C]/30 text-xs text-[#A6B7AA]">
+                          {caseItem.status}
+                        </span>
+                      </div>
+                      <p className="text-sm text-[#A6B7AA] mt-4">{caseItem.description || "No description provided."}</p>
+                      <p className="text-xs text-[#82966C] mt-4">Created: {caseItem.created_at}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
           </div>
         ) : (

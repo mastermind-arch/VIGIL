@@ -177,3 +177,152 @@ def integrity_verify(payload: dict):
 @router.get("/integrity/history")
 def integrity_history():
     return get_verification_history()
+
+from backend.core.database import save_case, get_all_cases, case_exists, initialize_case_table
+
+@router.post("/cases")
+def create_case(payload: dict):
+    initialize_case_table()
+
+    required_fields = {"case_id", "title"}
+
+    if not required_fields.issubset(payload):
+        raise HTTPException(
+            status_code=400,
+            detail="case_id and title are required.",
+        )
+
+    if not isinstance(payload["case_id"], str) or not isinstance(payload["title"], str):
+        raise HTTPException(status_code=400, detail="Invalid case data.")
+
+    if not payload["case_id"].strip() or not payload["title"].strip():
+        raise HTTPException(status_code=400, detail="Case ID and title cannot be empty.")
+
+    try:
+        created_at = save_case(payload)
+        return {
+            **payload,
+            "created_at": created_at,
+            "message": "Case created successfully.",
+        }
+    except Exception:
+        raise HTTPException(
+            status_code=409,
+            detail="Case ID already exists or database error occurred.",
+        )
+
+
+@router.get("/cases")
+def list_cases():
+    initialize_case_table()
+
+    rows = get_all_cases()
+
+    return [
+        {
+            "case_id": row[0],
+            "title": row[1],
+            "description": row[2],
+            "status": row[3],
+            "created_at": row[4],
+        }
+        for row in rows
+    ]
+
+@router.post("/cases")
+def create_case(payload: dict):
+    initialize_case_table()
+
+    required_fields = {"case_id", "title"}
+
+    if not required_fields.issubset(payload):
+        raise HTTPException(
+            status_code=400,
+            detail="case_id and title are required.",
+        )
+
+    if not isinstance(payload["case_id"], str) or not isinstance(payload["title"], str):
+        raise HTTPException(status_code=400, detail="Invalid case data.")
+
+    if not payload["case_id"].strip() or not payload["title"].strip():
+        raise HTTPException(status_code=400, detail="Case ID and title cannot be empty.")
+
+    try:
+        created_at = save_case(payload)
+        return {
+            **payload,
+            "created_at": created_at,
+            "message": "Case created successfully.",
+        }
+    except Exception:
+        raise HTTPException(
+            status_code=409,
+            detail="Case ID already exists or database error occurred.",
+        )
+
+
+@router.get("/cases")
+def list_cases():
+    initialize_case_table()
+
+    rows = get_all_cases()
+
+    return [
+        {
+            "case_id": row[0],
+            "title": row[1],
+            "description": row[2],
+            "status": row[3],
+            "created_at": row[4],
+        }
+        for row in rows
+    ]
+
+@router.post("/cases")
+def create_case(payload: dict):
+    initialize_case_table()
+
+    required_fields = {"case_id", "title"}
+
+    if not required_fields.issubset(payload):
+        raise HTTPException(
+            status_code=400,
+            detail="case_id and title are required.",
+        )
+
+    if not isinstance(payload["case_id"], str) or not isinstance(payload["title"], str):
+        raise HTTPException(status_code=400, detail="Invalid case data.")
+
+    if not payload["case_id"].strip() or not payload["title"].strip():
+        raise HTTPException(status_code=400, detail="Case ID and title cannot be empty.")
+
+    try:
+        created_at = save_case(payload)
+        return {
+            **payload,
+            "created_at": created_at,
+            "message": "Case created successfully.",
+        }
+    except Exception:
+        raise HTTPException(
+            status_code=409,
+            detail="Case ID already exists or database error occurred.",
+        )
+
+
+@router.get("/cases")
+def list_cases():
+    initialize_case_table()
+
+    rows = get_all_cases()
+
+    return [
+        {
+            "case_id": row[0],
+            "title": row[1],
+            "description": row[2],
+            "status": row[3],
+            "created_at": row[4],
+        }
+        for row in rows
+    ]

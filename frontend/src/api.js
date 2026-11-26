@@ -10,3 +10,13 @@ export const getEvidence = async () => {
 };
 
 export default API;
+
+export const getCases = async () => {
+  const response = await API.get("/cases");
+  return response.data;
+};
+
+export const createCase = async (caseData) => {
+  const response = await API.post("/cases", caseData);
+  return response.data;
+};
