@@ -338,8 +338,11 @@ def add_evidence_to_case(case_id: str, payload: dict):
 
     evidence_id = payload.get("evidence_id")
 
-    if not isinstance(evidence_id, int) or isinstance(evidence_id, bool):
+    if not isinstance(evidence_id, str) or not evidence_id.strip():
         raise HTTPException(status_code=400, detail="A valid evidence_id is required.")
+
+    if not evidence_exists(evidence_id):
+        raise HTTPException(status_code=404, detail="Evidence not found.")
 
     if case_evidence_exists(case_id, evidence_id):
         raise HTTPException(status_code=409, detail="Evidence is already linked to this case.")

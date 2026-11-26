@@ -5,7 +5,7 @@ import {
   Bell, ChevronDown, ArrowUpRight, AlertTriangle, CheckCircle2,
   Activity, Users, CircleDot
 } from "lucide-react";
-import { getEvidence, getCases, createCase } from "./api";
+import { getEvidence, getCases, createCase, getCaseEvidence } from "./api";
 import EvidenceRegistry from "./EvidenceRegistry";
 import IntegrityDesk from "./IntegrityDesk";
 
@@ -30,6 +30,10 @@ function App() {
   const [newCaseTitle, setNewCaseTitle] = useState("");
   const [newCaseDescription, setNewCaseDescription] = useState("");
   const [caseMessage, setCaseMessage] = useState("");
+const [selectedCaseId, setSelectedCaseId] = useState("");
+const [caseEvidence, setCaseEvidence] = useState([]);
+const [caseEvidenceLoading, setCaseEvidenceLoading] = useState(false);
+const [caseEvidenceMessage, setCaseEvidenceMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activePage, setActivePage] = useState("Command Center");
@@ -50,6 +54,43 @@ function App() {
     };
     loadEvidence();
   }, []);
+
+  const loadCaseEvidence = async (caseId) => {
+    if (!caseId) {
+      setCaseEvidence([]);
+      return;
+    }
+
+    setCaseEvidenceLoading(true);
+    setCaseEvidenceMessage("");
+
+    try {
+      const data = await getCaseEvidence(caseId);
+      setCaseEvidence(data);
+    } catch (err) {
+      setCaseEvidence([]);
+      setCaseEvidenceMessage("Unable to load linked evidence.");
+    } finally {
+      setCaseEvidenceLoading(false);
+    }
+  };
+
+  const handleLinkEvidence = async (evidenceId) => {
+    if (!selectedCaseId) return;
+
+    setCaseEvidenceMessage("");
+
+    try {
+      const { linkEvidenceToCase } = await import("./api");
+      await linkEvidenceToCase(selectedCaseId, evidenceId);
+      setCaseEvidenceMessage("Evidence linked successfully.");
+      await loadCaseEvidence(selectedCaseId);
+    } catch (err) {
+      setCaseEvidenceMessage(
+        err?.response?.data?.detail || "Unable to link evidence."
+      );
+    }
+  };
 
   const handleCreateCase = async (event) => {
     event.preventDefault();
@@ -283,7 +324,7 @@ function App() {
                       <div className="mt-1 h-2 w-2 rounded-full bg-[#D6A342]"/>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium">{item.evidence_id}</p>
-                        <p className="text-xs text-[#A6B7AA] mt-1">{item.evidence_type} · {item.description}</p>
+                        <p className="text-xs text-[#A6B7AA] mt-1">{item.evidence_type} Â· {item.description}</p>
                       </div>
                       <span className="text-xs text-[#82966C] shrink-0">{item.preservation_status}</span>
                     </div>
@@ -396,6 +437,83 @@ function App() {
               )}
             </section>
 
+            <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6 mb-6">
+              <h3 className="font-semibold mb-5">Case Evidence Association</h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs text-[#A6B7AA] mb-2">Select Case</label>
+                  <select
+                    value={selectedCaseId}
+                    onChange={(event) => {
+                      const caseId = event.target.value;
+                      setSelectedCaseId(caseId);
+                      loadCaseEvidence(caseId);
+                    }}
+                    className="w-full rounded-xl bg-[#111A18] border border-white/10 px-4 py-3 text-sm"
+                  >
+                    <option value="">Choose a case...</option>
+                    {cases.map((caseItem) => (
+                      <option key={caseItem.case_id} value={caseItem.case_id}>
+                        {caseItem.case_id} — {caseItem.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-[#A6B7AA] mb-2">Select Evidence</label>
+                  <select
+                    id="case-evidence-select"
+                    className="w-full rounded-xl bg-[#111A18] border border-white/10 px-4 py-3 text-sm"
+                    defaultValue=""
+                    disabled={!selectedCaseId || evidence.length === 0}
+                  >
+                    <option value="">Choose evidence...</option>
+                    {evidence.map((item) => (
+                      <option key={item.evidence_id} value={item.evidence_id}>
+                        {item.evidence_id} — {item.evidence_type}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <button
+                onClick={() => {
+                  const select = document.getElementById("case-evidence-select");
+                  if (select && select.value) handleLinkEvidence(select.value);
+                }}
+                disabled={!selectedCaseId || evidence.length === 0}
+                className="mt-4 px-5 py-3 rounded-xl bg-[#D6A342] text-[#111A18] text-sm font-semibold disabled:opacity-40"
+              >
+                Link Evidence to Case
+              </button>
+
+              {caseEvidenceMessage && (
+                <p className="text-sm text-[#D6A342] mt-3">{caseEvidenceMessage}</p>
+              )}
+
+              <div className="mt-6">
+                <h4 className="text-sm font-medium mb-3">Linked Evidence</h4>
+                {caseEvidenceLoading ? (
+                  <p className="text-sm text-[#A6B7AA]">Loading linked evidence...</p>
+                ) : !selectedCaseId ? (
+                  <p className="text-sm text-[#A6B7AA]">Select a case to view its linked evidence.</p>
+                ) : caseEvidence.length === 0 ? (
+                  <p className="text-sm text-[#A6B7AA]">No evidence linked to this case yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {caseEvidence.map((item) => (
+                      <div key={item.evidence_id} className="rounded-xl border border-white/10 p-4 flex justify-between gap-4">
+                        <span className="text-sm">{item.evidence_id}</span>
+                        <span className="text-xs text-[#82966C]">{item.linked_at}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
             <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6">
               <div className="flex items-center justify-between mb-6">
                 <h3 className="font-semibold">Registered Cases</h3>
@@ -446,3 +564,9 @@ function App() {
 }
 
 export default App;
+
+
+
+
+
+

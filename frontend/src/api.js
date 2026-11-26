@@ -20,3 +20,15 @@ export const createCase = async (caseData) => {
   const response = await API.post("/cases", caseData);
   return response.data;
 };
+
+export const getCaseEvidence = async (caseId) => {
+  const response = await API.get(`/cases/${caseId}/evidence`);
+  return response.data;
+};
+
+export const linkEvidenceToCase = async (caseId, evidenceId) => {
+  const response = await API.post(`/cases/${caseId}/evidence`, {
+    evidence_id: evidenceId,
+  });
+  return response.data;
+};
