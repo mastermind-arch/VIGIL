@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import {
   Shield, LayoutDashboard, BriefcaseBusiness, ClipboardList, Database,
   Network, Clock3, Fingerprint, History, FileText, Settings, Search,
@@ -25,6 +25,7 @@ const navigation = [
 function App() {
   const [evidence, setEvidence] = useState([]);
   const [cases, setCases] = useState([]);
+  const [caseOverviewData, setCaseOverviewData] = useState({});
   const [showCaseForm, setShowCaseForm] = useState(false);
   const [newCaseId, setNewCaseId] = useState("");
   const [newCaseTitle, setNewCaseTitle] = useState("");
@@ -147,6 +148,33 @@ const [caseActivity, setCaseActivity] = useState([]);
     }
   };
 
+  useEffect(() => {
+    const loadOverview = async () => {
+      if (!cases.length) {
+        setCaseOverviewData({});
+        return;
+      }
+
+      try {
+        const results = await Promise.all(
+          cases.map(async (caseItem) => {
+            const linked = await getCaseEvidence(caseItem.case_id);
+            return [caseItem.case_id, {
+              total: linked.length,
+              pending: linked.filter((item) => item.preservation_status === "pending").length,
+              requested: linked.filter((item) => item.preservation_status === "requested").length,
+              preserved: linked.filter((item) => item.preservation_status === "preserved").length,
+            }];
+          })
+        );
+        setCaseOverviewData(Object.fromEntries(results));
+      } catch {
+        setCaseOverviewData({});
+      }
+    };
+
+    loadOverview();
+  }, [cases]);
   const pendingCount = evidence.filter(
     (item) => item.preservation_status === "pending"
   ).length;
@@ -291,29 +319,45 @@ const [caseActivity, setCaseActivity] = useState([]);
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      {cases.slice(0, 5).map((caseItem) => (
-                        <div key={caseItem.case_id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/5 bg-white/[0.02] p-4">
-                          <div className="min-w-0">
-                            <p className="text-xs text-[#D6A342] font-medium">{caseItem.case_id}</p>
-                            <p className="text-sm font-medium mt-1">{caseItem.title}</p>
-                            <p className="text-xs text-[#A6B7AA] mt-1">{caseItem.description}</p>
+                      {cases.slice(0, 5).map((caseItem) => {
+                        const overview = caseOverviewData[caseItem.case_id];
+                        return (
+                          <div key={caseItem.case_id} className="rounded-xl border border-white/5 bg-white/[0.02] p-4">
+                            <div className="flex flex-wrap items-start justify-between gap-4">
+                              <div className="min-w-0">
+                                <p className="text-xs text-[#D6A342] font-medium">{caseItem.case_id}</p>
+                                <p className="text-sm font-medium mt-1">{caseItem.title}</p>
+                                <p className="text-xs text-[#A6B7AA] mt-1">{caseItem.description}</p>
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <span className="px-3 py-1 h-fit rounded-full border border-[#82966C]/30 text-xs text-[#A6B7AA]">{caseItem.status}</span>
+                                <button
+                                  onClick={() => {
+                                    setOpenedCase(caseItem);
+                                    loadCaseEvidence(caseItem.case_id);
+                                  }}
+                                  className="px-3 py-1.5 rounded-lg bg-[#D6A342]/10 border border-[#D6A342]/30 text-[#D6A342] text-xs hover:bg-[#D6A342]/20"
+                                >
+                                  Open Case
+                                </button>
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+                              {[
+                                ["Linked Evidence", overview?.total ?? "..."],
+                                ["Pending", overview?.pending ?? "..."],
+                                ["Requested", overview?.requested ?? "..."],
+                                ["Preserved", overview?.preserved ?? "..."],
+                              ].map(([label, value]) => (
+                                <div key={label} className="rounded-lg bg-[#111A18] border border-white/5 p-3">
+                                  <p className="text-[11px] text-[#A6B7AA]">{label}</p>
+                                  <p className="text-lg font-semibold mt-1">{value}</p>
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-3">
-                          <span className="px-3 py-1 h-fit rounded-full border border-[#82966C]/30 text-xs text-[#A6B7AA]">
-                            {caseItem.status}
-                          </span>
-                          <button
-                            onClick={() => {
-                      setOpenedCase(caseItem);
-                      loadCaseEvidence(caseItem.case_id);
-                    }}
-                            className="px-3 py-1.5 rounded-lg bg-[#D6A342]/10 border border-[#D6A342]/30 text-[#D6A342] text-xs hover:bg-[#D6A342]/20"
-                          >
-                            Open Case
-                          </button>
-                        </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -361,7 +405,7 @@ const [caseActivity, setCaseActivity] = useState([]);
                       <div className="mt-1 h-2 w-2 rounded-full bg-[#D6A342]"/>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium">{item.evidence_id}</p>
-                        <p className="text-xs text-[#A6B7AA] mt-1">{item.evidence_type} Â· {item.description}</p>
+                        <p className="text-xs text-[#A6B7AA] mt-1">{item.evidence_type} Ã‚Â· {item.description}</p>
                       </div>
                       <span className="text-xs text-[#82966C] shrink-0">{item.preservation_status}</span>
                     </div>
@@ -405,7 +449,7 @@ const [caseActivity, setCaseActivity] = useState([]);
                 onClick={() => setOpenedCase(null)}
                 className="mb-6 px-4 py-2 rounded-lg border border-white/10 text-sm text-[#A6B7AA] hover:bg-white/5"
               >
-                ← Back to Cases
+                â† Back to Cases
               </button>
 
               <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6 mb-6">
@@ -595,7 +639,7 @@ const [caseActivity, setCaseActivity] = useState([]);
                     <option value="">Choose a case...</option>
                     {cases.map((caseItem) => (
                       <option key={caseItem.case_id} value={caseItem.case_id}>
-                        {caseItem.case_id} — {caseItem.title}
+                        {caseItem.case_id} â€” {caseItem.title}
                       </option>
                     ))}
                   </select>
@@ -612,7 +656,7 @@ const [caseActivity, setCaseActivity] = useState([]);
                     <option value="">Choose evidence...</option>
                     {evidence.map((item) => (
                       <option key={item.evidence_id} value={item.evidence_id}>
-                        {item.evidence_id} — {item.evidence_type}
+                        {item.evidence_id} â€” {item.evidence_type}
                       </option>
                     ))}
                   </select>
@@ -716,6 +760,8 @@ const [caseActivity, setCaseActivity] = useState([]);
 }
 
 export default App;
+
+
 
 
 
