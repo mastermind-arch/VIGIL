@@ -32,3 +32,13 @@ export const linkEvidenceToCase = async (caseId, evidenceId) => {
   });
   return response.data;
 };
+
+export const getEvidenceAudit = async (evidenceId) => {
+  const response = await API.get(`/evidence/${evidenceId}/audit`);
+  return response.data;
+};
+
+export const getIntegrityHistory = async () => {
+  const response = await API.get("/integrity/history");
+  return response.data;
+};

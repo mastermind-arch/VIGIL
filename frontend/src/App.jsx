@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import {
   Shield, LayoutDashboard, BriefcaseBusiness, ClipboardList, Database,
   Network, Clock3, Fingerprint, History, FileText, Settings, Search,
   Bell, ChevronDown, ArrowUpRight, AlertTriangle, CheckCircle2,
   Activity, Users, CircleDot
 } from "lucide-react";
-import { getEvidence, getCases, createCase, getCaseEvidence } from "./api";
+import { getEvidence, getCases, createCase, getCaseEvidence, getEvidenceAudit, getIntegrityHistory } from "./api";
 import EvidenceRegistry from "./EvidenceRegistry";
 import IntegrityDesk from "./IntegrityDesk";
 
@@ -37,6 +37,9 @@ const [caseEvidenceMessage, setCaseEvidenceMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activePage, setActivePage] = useState("Command Center");
+  const [openedCase, setOpenedCase] = useState(null);
+  const [caseAudits, setCaseAudits] = useState({});
+  const [integrityHistory, setIntegrityHistory] = useState([]);
 
   useEffect(() => {
     const loadEvidence = async () => {
@@ -58,6 +61,7 @@ const [caseEvidenceMessage, setCaseEvidenceMessage] = useState("");
   const loadCaseEvidence = async (caseId) => {
     if (!caseId) {
       setCaseEvidence([]);
+      setCaseAudits({});
       return;
     }
 
@@ -67,8 +71,22 @@ const [caseEvidenceMessage, setCaseEvidenceMessage] = useState("");
     try {
       const data = await getCaseEvidence(caseId);
       setCaseEvidence(data);
+
+      const auditResults = await Promise.all(
+        data.map(async (item) => {
+          try {
+            const audit = await getEvidenceAudit(item.evidence_id);
+            return [item.evidence_id, audit];
+          } catch {
+            return [item.evidence_id, []];
+          }
+        })
+      );
+
+      setCaseAudits(Object.fromEntries(auditResults));
     } catch (err) {
       setCaseEvidence([]);
+      setCaseAudits({});
       setCaseEvidenceMessage("Unable to load linked evidence.");
     } finally {
       setCaseEvidenceLoading(false);
@@ -274,7 +292,20 @@ const [caseEvidenceMessage, setCaseEvidenceMessage] = useState("");
                             <p className="text-sm font-medium mt-1">{caseItem.title}</p>
                             <p className="text-xs text-[#A6B7AA] mt-1">{caseItem.description}</p>
                           </div>
-                          <span className="text-xs px-3 py-1 rounded-full border border-[#82966C]/30 text-[#A6B7AA]">{caseItem.status}</span>
+                          <div className="flex items-center gap-3">
+                          <span className="px-3 py-1 h-fit rounded-full border border-[#82966C]/30 text-xs text-[#A6B7AA]">
+                            {caseItem.status}
+                          </span>
+                          <button
+                            onClick={() => {
+                      setOpenedCase(caseItem);
+                      loadCaseEvidence(caseItem.case_id);
+                    }}
+                            className="px-3 py-1.5 rounded-lg bg-[#D6A342]/10 border border-[#D6A342]/30 text-[#D6A342] text-xs hover:bg-[#D6A342]/20"
+                          >
+                            Open Case
+                          </button>
+                        </div>
                         </div>
                       ))}
                     </div>
@@ -324,7 +355,7 @@ const [caseEvidenceMessage, setCaseEvidenceMessage] = useState("");
                       <div className="mt-1 h-2 w-2 rounded-full bg-[#D6A342]"/>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium">{item.evidence_id}</p>
-                        <p className="text-xs text-[#A6B7AA] mt-1">{item.evidence_type} Â· {item.description}</p>
+                        <p className="text-xs text-[#A6B7AA] mt-1">{item.evidence_type} Ã‚Â· {item.description}</p>
                       </div>
                       <span className="text-xs text-[#82966C] shrink-0">{item.preservation_status}</span>
                     </div>
@@ -361,7 +392,81 @@ const [caseEvidenceMessage, setCaseEvidenceMessage] = useState("");
               </div>
             </section>
           </div>
-        ) : activePage === "Cases" ? (
+         ) : activePage === "Cases" ? (
+          openedCase ? (
+            <div className="p-8 max-w-[1700px] mx-auto">
+              <button
+                onClick={() => setOpenedCase(null)}
+                className="mb-6 px-4 py-2 rounded-lg border border-white/10 text-sm text-[#A6B7AA] hover:bg-white/5"
+              >
+                â† Back to Cases
+              </button>
+
+              <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6 mb-6">
+                <div className="flex flex-wrap justify-between gap-4">
+                  <div>
+                    <p className="text-xs tracking-widest text-[#D6A342]">CASE DETAIL</p>
+                    <h2 className="text-2xl font-semibold mt-2">{openedCase.title}</h2>
+                    <p className="text-sm text-[#A6B7AA] mt-2">{openedCase.case_id}</p>
+                  </div>
+                  <span className="px-3 py-2 h-fit rounded-full border border-[#82966C]/30 text-sm text-[#A6B7AA]">
+                    {openedCase.status}
+                  </span>
+                </div>
+                <p className="text-sm text-[#A6B7AA] mt-6">
+                  {openedCase.description || "No description provided."}
+                </p>
+                <p className="text-xs text-[#82966C] mt-4">
+                  Created: {openedCase.created_at}
+                </p>
+              </section>
+
+              <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6">
+                <h3 className="font-semibold mb-6">Linked Evidence</h3>
+
+                {caseEvidenceLoading ? (
+                  <p className="text-sm text-[#A6B7AA]">Loading linked evidence...</p>
+                ) : caseEvidenceMessage ? (
+                  <p className="text-sm text-red-300">{caseEvidenceMessage}</p>
+                ) : caseEvidence.length === 0 ? (
+                  <p className="text-sm text-[#A6B7AA]">No evidence linked to this case yet.</p>
+                ) : (
+                  <div className="space-y-4">
+                    {caseEvidence.map((item, index) => (
+                      <div key={`${item.evidence_id}-${index}`} className="rounded-xl border border-white/10 p-5">
+                        <p className="text-xs text-[#D6A342] font-medium">{item.evidence_id}</p>
+                        <h4 className="font-medium mt-2">{item.evidence_type || "Evidence record"}</h4>
+                        <p className="text-sm text-[#A6B7AA] mt-3">{item.description || "No description."}</p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 text-xs">
+                          <p><span className="text-[#82966C]">Source:</span> {item.source || "Not specified"}</p>
+                          <p><span className="text-[#82966C]">Priority:</span> {item.priority || "Not assessed"}</p>
+                          <p><span className="text-[#82966C]">Preservation:</span> {item.preservation_status || "Unknown"}</p>
+                          <p><span className="text-[#82966C]">Linked:</span> {item.linked_at || "Unknown"}</p>
+                        </div>
+                        <div className="mt-5 border-t border-white/10 pt-4">
+                          <h5 className="text-sm font-medium text-[#D6A342] mb-3">Audit History</h5>
+                          {(caseAudits[item.evidence_id] || []).length === 0 ? (
+                            <p className="text-xs text-[#A6B7AA]">No audit records available.</p>
+                          ) : (
+                            <div className="space-y-3">
+                              {caseAudits[item.evidence_id].map((entry, auditIndex) => (
+                                <div key={auditIndex} className="rounded-lg bg-[#111A18] p-3 border border-white/5">
+                                  <p className="text-xs text-[#D6A342]">{entry.action || "Action"}</p>
+                                  <p className="text-xs text-[#A6B7AA] mt-1">{entry.details || "No details recorded."}</p>
+                                  <p className="text-[10px] text-[#82966C] mt-2">{entry.timestamp || "Timestamp unavailable"}</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          ) : (
+
           <div className="p-8 max-w-[1700px] mx-auto">
             <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
               <div>
@@ -455,7 +560,7 @@ const [caseEvidenceMessage, setCaseEvidenceMessage] = useState("");
                     <option value="">Choose a case...</option>
                     {cases.map((caseItem) => (
                       <option key={caseItem.case_id} value={caseItem.case_id}>
-                        {caseItem.case_id} — {caseItem.title}
+                        {caseItem.case_id} â€” {caseItem.title}
                       </option>
                     ))}
                   </select>
@@ -472,7 +577,7 @@ const [caseEvidenceMessage, setCaseEvidenceMessage] = useState("");
                     <option value="">Choose evidence...</option>
                     {evidence.map((item) => (
                       <option key={item.evidence_id} value={item.evidence_id}>
-                        {item.evidence_id} — {item.evidence_type}
+                        {item.evidence_id} â€” {item.evidence_type}
                       </option>
                     ))}
                   </select>
@@ -558,6 +663,7 @@ const [caseEvidenceMessage, setCaseEvidenceMessage] = useState("");
               )}
             </section>
           </div>
+          )
         ) : (
           <div className="p-8 max-w-[1700px] mx-auto">
             <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-10 text-center">
@@ -575,6 +681,9 @@ const [caseEvidenceMessage, setCaseEvidenceMessage] = useState("");
 }
 
 export default App;
+
+
+
 
 
 

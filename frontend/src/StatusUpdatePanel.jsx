@@ -15,13 +15,22 @@ export default function StatusUpdatePanel({ record, onUpdated }) {
     try {
       const response = await API.patch(
         `/evidence/${record.evidence_id}/status`,
-        { status }
+        { preservation_status: status }
       );
 
       onUpdated(response.data);
       setMessage("Status update request completed.");
     } catch (err) {
-      setError(err.response?.data?.detail || "Status update failed.");
+      const detail = err.response?.data?.detail;
+      setError(
+        typeof detail === "string"
+          ? detail
+          : Array.isArray(detail)
+            ? detail.map((item) => item.msg || JSON.stringify(item)).join("; ")
+            : detail
+              ? JSON.stringify(detail)
+              : "Status update failed."
+      );
     } finally {
       setSaving(false);
     }
@@ -59,3 +68,5 @@ export default function StatusUpdatePanel({ record, onUpdated }) {
     </div>
   );
 }
+
+
