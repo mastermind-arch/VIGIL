@@ -26,6 +26,7 @@ function App() {
   const [evidence, setEvidence] = useState([]);
   const [cases, setCases] = useState([]);
   const [caseOverviewData, setCaseOverviewData] = useState({});
+  const [dashboardActivity, setDashboardActivity] = useState([]);
   const [showCaseForm, setShowCaseForm] = useState(false);
   const [newCaseId, setNewCaseId] = useState("");
   const [newCaseTitle, setNewCaseTitle] = useState("");
@@ -174,6 +175,41 @@ const [caseActivity, setCaseActivity] = useState([]);
     };
 
     loadOverview();
+  }, [cases]);
+  useEffect(() => {
+    const loadDashboardActivity = async () => {
+      if (!cases.length) {
+        setDashboardActivity([]);
+        return;
+      }
+
+      try {
+        const results = await Promise.all(
+          cases.map(async (caseItem) => {
+            try {
+              const activity = await getCaseActivity(caseItem.case_id);
+              return activity.map((entry) => ({
+                ...entry,
+                case_id: caseItem.case_id,
+                case_title: caseItem.title,
+              }));
+            } catch {
+              return [];
+            }
+          })
+        );
+
+        const combined = results.flat().sort(
+          (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
+        );
+
+        setDashboardActivity(combined.slice(0, 5));
+      } catch {
+        setDashboardActivity([]);
+      }
+    };
+
+    loadDashboardActivity();
   }, [cases]);
   const pendingCount = evidence.filter(
     (item) => item.preservation_status === "pending"
@@ -413,15 +449,27 @@ const [caseActivity, setCaseActivity] = useState([]);
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6">
+                            <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-semibold">Team Workload</h4>
-                  <Users size={18} className="text-[#D6A342]"/>
+                  <h4 className="font-semibold">Recent Activity</h4>
+                  <Activity size={18} className="text-[#D6A342]"/>
                 </div>
-                <div className="mt-5 rounded-xl border border-dashed border-white/10 p-8 text-center">
-                  <Users size={28} className="mx-auto text-[#82966C]"/>
-                  <p className="text-sm font-medium mt-3">Assignment overview</p>
-                  <p className="text-xs text-[#A6B7AA] mt-2">Workload will be based on authorized assignment data.</p>
+                <div className="mt-5 space-y-4">
+                  {dashboardActivity.length === 0 ? (
+                    <p className="text-sm text-[#A6B7AA]">No recent activity recorded.</p>
+                  ) : dashboardActivity.map((entry, index) => (
+                    <div key={`${entry.evidence_id}-${entry.timestamp}-${index}`} className="border-b border-white/5 pb-4 last:border-0">
+                      <div className="flex items-start gap-3">
+                        <div className="mt-1 h-2 w-2 rounded-full bg-[#D6A342] shrink-0"/>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium">{entry.action || "Activity recorded"}</p>
+                          <p className="text-xs text-[#A6B7AA] mt-1">{entry.details || "No details available."}</p>
+                          <p className="text-xs text-[#D6A342] mt-2">{entry.evidence_id} · {entry.case_id}</p>
+                          <p className="text-[10px] text-[#82966C] mt-1">{entry.timestamp || "Timestamp unavailable"}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </section>
             </div>
@@ -760,6 +808,9 @@ const [caseActivity, setCaseActivity] = useState([]);
 }
 
 export default App;
+
+
+
 
 
 
