@@ -1,4 +1,4 @@
-﻿import axios from "axios";
+import axios from "axios";
 
 const API = axios.create({
   baseURL: "http://127.0.0.1:8000/api/v1",
@@ -42,3 +42,9 @@ export const getIntegrityHistory = async () => {
   const response = await API.get("/integrity/history");
   return response.data;
 };
+
+export const getCaseActivity = async (caseId) => {
+  const response = await API.get(`/cases/${caseId}/activity`);
+  return response.data;
+};
+

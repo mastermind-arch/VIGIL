@@ -269,3 +269,19 @@ def case_evidence_exists(case_id, evidence_id):
         ).fetchone()
 
     return result is not None
+
+def get_case_activity(case_id):
+    with get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT a.evidence_id, a.action, a.details, a.timestamp
+            FROM audit_logs a
+            INNER JOIN case_evidence ce
+                ON ce.evidence_id = a.evidence_id
+            WHERE ce.case_id = ?
+            ORDER BY a.timestamp DESC
+            """,
+            (case_id,),
+        ).fetchall()
+
+    return rows

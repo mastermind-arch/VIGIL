@@ -2,7 +2,7 @@ import re
 from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from backend.schemas.evidence import EvidenceItem
-from backend.core.database import save_evidence, get_all_evidence, get_audit_history, save_evidence_link, get_evidence_links, evidence_exists
+from backend.core.database import save_evidence, get_all_evidence, get_audit_history, save_evidence_link, get_evidence_links, evidence_exists, get_case_activity
 from backend.services.dependency_engine import validate_link
 from backend.services.priority_engine import assess_priority
 from backend.schemas.status_update import StatusUpdate
@@ -327,7 +327,7 @@ def list_cases():
         for row in rows
     ]
 
-from backend.core.database import link_evidence_to_case, get_case_evidence, case_evidence_exists
+from backend.core.database import link_evidence_to_case, get_case_evidence, case_evidence_exists, get_case_activity
 
 @router.post("/cases/{case_id}/evidence")
 def add_evidence_to_case(case_id: str, payload: dict):
@@ -380,3 +380,16 @@ def list_case_evidence(case_id: str):
         for row in rows
     ]
 from backend.core.database import initialize_case_evidence_table
+
+@router.get("/cases/{case_id}/activity")
+def get_case_activity_endpoint(case_id: str):
+    rows = get_case_activity(case_id)
+    return [
+        {
+            "evidence_id": row[0],
+            "action": row[1],
+            "details": row[2],
+            "timestamp": row[3],
+        }
+        for row in rows
+    ]
