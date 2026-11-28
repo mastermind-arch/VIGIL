@@ -17,3 +17,52 @@ body {
   min-width: 320px;
   min-height: 100vh;
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    background: white !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #vigil-report {
+    visibility: visible !important;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    color: black !important;
+  }
+
+  #vigil-report * {
+    visibility: visible !important;
+    color: black !important;
+    box-shadow: none !important;
+  }
+
+  #vigil-report button {
+    display: none !important;
+  }
+
+  #vigil-report section,
+  #vigil-report .rounded-xl,
+  #vigil-report .rounded-2xl {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

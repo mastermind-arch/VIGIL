@@ -27,6 +27,35 @@ function App() {
   const [cases, setCases] = useState([]);
   const [caseOverviewData, setCaseOverviewData] = useState({});
   const [dashboardActivity, setDashboardActivity] = useState([]);
+  const [reportCaseId, setReportCaseId] = useState("");
+  const [reportEvidence, setReportEvidence] = useState([]);
+  const [reportActivity, setReportActivity] = useState([]);
+  const [reportLoading, setReportLoading] = useState(false);
+
+  useEffect(() => {
+    const loadReportData = async () => {
+      if (!reportCaseId) {
+        setReportEvidence([]);
+        setReportActivity([]);
+        return;
+      }
+
+      setReportLoading(true);
+      try {
+        const evidenceData = await getCaseEvidence(reportCaseId);
+        const activityData = await getCaseActivity(reportCaseId);
+        setReportEvidence(evidenceData);
+        setReportActivity(activityData);
+      } catch {
+        setReportEvidence([]);
+        setReportActivity([]);
+      } finally {
+        setReportLoading(false);
+      }
+    };
+
+    loadReportData();
+  }, [reportCaseId]);
   const [showCaseForm, setShowCaseForm] = useState(false);
   const [newCaseId, setNewCaseId] = useState("");
   const [newCaseTitle, setNewCaseTitle] = useState("");
@@ -791,6 +820,135 @@ const [caseActivity, setCaseActivity] = useState([]);
             </section>
           </div>
           )
+        ) : activePage === "Reports" ? (
+          <div className="p-8 max-w-[1700px] mx-auto">
+            <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-6">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h3 className="text-lg font-semibold">Case Reports</h3>
+                  <p className="text-sm text-[#A6B7AA] mt-1">Generate a report from registered synthetic case records.</p>
+                </div>
+                <FileText size={22} className="text-[#D6A342]"/>
+              </div>
+
+              <label className="block text-sm text-[#A6B7AA] mb-2">Select a case</label>
+              <select
+                value={reportCaseId}
+                onChange={(e) => setReportCaseId(e.target.value)}
+                className="w-full max-w-xl rounded-xl bg-[#111A18] border border-white/10 p-3 text-sm text-white"
+              >
+                <option value="">Choose a case...</option>
+                {cases.map((caseItem) => (
+                  <option key={caseItem.case_id} value={caseItem.case_id}>
+                    {caseItem.case_id} — {caseItem.title}
+                  </option>
+                ))}
+              </select>
+
+              {!reportCaseId ? (
+                <p className="text-sm text-[#A6B7AA] mt-6">Select a case to prepare its report.</p>
+              ) : reportLoading ? (
+                <p className="text-sm text-[#A6B7AA] mt-6">Loading report data...</p>
+              ) : (
+                (() => {
+                  const selectedReportCase = cases.find((item) => item.case_id === reportCaseId);
+                  const statusCounts = reportEvidence.reduce((acc, item) => {
+                    const status = item.preservation_status || "unknown";
+                    acc[status] = (acc[status] || 0) + 1;
+                    return acc;
+                  }, {});
+                  return (
+                    <div className="mt-6 space-y-6" id="vigil-report">
+                      <div className="flex justify-end">
+                        <button
+                          onClick={() => window.print()}
+                          className="px-4 py-2 rounded-lg bg-[#D6A342] text-[#17231D] text-sm font-medium"
+                        >
+                          Print / Save PDF
+                        </button>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-[#111A18] p-6 space-y-5">
+                        <div className="border-b border-white/10 pb-4">
+                          <p className="text-xs tracking-widest text-[#D6A342]">VIGIL · CASE REPORT</p>
+                          <h2 className="text-2xl font-semibold mt-2">{selectedReportCase?.title || "Case Report"}</h2>
+                          <p className="text-sm text-[#A6B7AA] mt-2">{reportCaseId}</p>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div className="rounded-xl bg-white/5 p-4">
+                            <p className="text-xs text-[#A6B7AA]">Case Status</p>
+                            <p className="text-lg font-semibold mt-2">{selectedReportCase?.status || "N/A"}</p>
+                          </div>
+                          <div className="rounded-xl bg-white/5 p-4">
+                            <p className="text-xs text-[#A6B7AA]">Linked Records</p>
+                            <p className="text-lg font-semibold mt-2">{reportEvidence.length}</p>
+                          </div>
+                          <div className="rounded-xl bg-white/5 p-4">
+                            <p className="text-xs text-[#A6B7AA]">Activity Entries</p>
+                            <p className="text-lg font-semibold mt-2">{reportActivity.length}</p>
+                          </div>
+                        </div>
+                        <section>
+                          <h3 className="font-semibold">Case Information</h3>
+                          <p className="text-sm text-[#A6B7AA] mt-3">{selectedReportCase?.description || "No description provided."}</p>
+                          <p className="text-xs text-[#A6B7AA] mt-3">Created: {selectedReportCase?.created_at || "N/A"}</p>
+                        </section>
+                        <section>
+                          <h3 className="font-semibold mb-3">Preservation Status Summary</h3>
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            {Object.entries(statusCounts).map(([status, count]) => (
+                              <div key={status} className="rounded-lg bg-white/5 p-3">
+                                <p className="text-xs text-[#A6B7AA] capitalize">{status.replace(/_/g, " ")}</p>
+                                <p className="text-xl font-semibold mt-1">{count}</p>
+                              </div>
+                            ))}
+                            {reportEvidence.length === 0 && <p className="text-sm text-[#A6B7AA]">No linked records.</p>}
+                          </div>
+                        </section>
+                        <section>
+                          <h3 className="font-semibold mb-3">Linked Evidence Records</h3>
+                          {reportEvidence.length === 0 ? (
+                            <p className="text-sm text-[#A6B7AA]">No evidence linked to this case.</p>
+                          ) : (
+                            <div className="space-y-3">
+                              {reportEvidence.map((item, index) => (
+                                <div key={item.evidence_id || index} className="rounded-lg border border-white/10 p-4">
+                                  <div className="flex flex-wrap justify-between gap-2">
+                                    <p className="font-medium">{item.evidence_id || "Record"}</p>
+                                    <span className="text-xs text-[#A6B7AA]">{item.preservation_status || "N/A"}</span>
+                                  </div>
+                                  <p className="text-sm text-[#A6B7AA] mt-2">{item.description || item.title || "No description available."}</p>
+                                  <p className="text-xs text-[#82966C] mt-2">Priority: {item.priority || "N/A"}</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </section>
+                        <section>
+                          <h3 className="font-semibold mb-3">Case Activity History</h3>
+                          {reportActivity.length === 0 ? (
+                            <p className="text-sm text-[#A6B7AA]">No activity recorded.</p>
+                          ) : (
+                            <div className="space-y-3">
+                              {reportActivity.map((entry, index) => (
+                                <div key={`${entry.timestamp}-${index}`} className="border-l-2 border-[#D6A342]/50 pl-4 py-2">
+                                  <p className="text-sm font-medium">{entry.action}</p>
+                                  <p className="text-xs text-[#A6B7AA] mt-1">{entry.details}</p>
+                                  <p className="text-xs text-[#82966C] mt-1">{entry.evidence_id} · {entry.timestamp}</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </section>
+                        <p className="text-xs text-[#82966C] border-t border-white/10 pt-4">
+                          Synthetic demonstration report. This summary reflects records available in VIGIL and is not a certification of evidentiary authenticity or legal admissibility.
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })()
+              )}
+            </section>
+          </div>
         ) : (
           <div className="p-8 max-w-[1700px] mx-auto">
             <section className="rounded-2xl border border-white/10 bg-[#1C2924] p-10 text-center">
@@ -808,6 +966,12 @@ const [caseActivity, setCaseActivity] = useState([]);
 }
 
 export default App;
+
+
+
+
+
+
 
 
 
