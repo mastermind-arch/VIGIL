@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { getEvidence, getCases, createCase, getCaseEvidence, getEvidenceAudit, getIntegrityHistory, getCaseActivity } from "./api";
 import EvidenceRegistry from "./EvidenceRegistry";
+import EvidenceMapPanel from "./EvidenceMapPanel";
 import IntegrityDesk from "./IntegrityDesk";
 import CaseNotesPanel from "./CaseNotesPanel";
 
@@ -332,6 +333,10 @@ const [caseActivity, setCaseActivity] = useState([]);
           <div className="p-8 max-w-[1700px] mx-auto">
             {error && <p className="text-red-300 mb-4">{error}</p>}
             <EvidenceRegistry evidence={evidence} loading={loading} />
+          </div>
+        ) : activePage === "Evidence Map" ? (
+          <div className="p-8 max-w-[1700px] mx-auto">
+            <EvidenceMapPanel />
           </div>
         ) : activePage === "Command Center" ? (
           <div className="p-8 max-w-[1700px] mx-auto">
@@ -969,6 +974,8 @@ const [caseActivity, setCaseActivity] = useState([]);
 }
 
 export default App;
+
+
 
 
 
