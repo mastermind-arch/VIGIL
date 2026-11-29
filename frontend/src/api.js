@@ -48,3 +48,12 @@ export const getCaseActivity = async (caseId) => {
   return response.data;
 };
 
+export const getCaseNotes = async (caseId) => {
+  const response = await API.get(`/cases/${caseId}/notes`);
+  return response.data;
+};
+
+export const addCaseNote = async (caseId, note) => {
+  const response = await API.post(`/cases/${caseId}/notes`, { note });
+  return response.data;
+};

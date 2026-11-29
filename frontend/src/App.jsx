@@ -8,6 +8,7 @@ import {
 import { getEvidence, getCases, createCase, getCaseEvidence, getEvidenceAudit, getIntegrityHistory, getCaseActivity } from "./api";
 import EvidenceRegistry from "./EvidenceRegistry";
 import IntegrityDesk from "./IntegrityDesk";
+import CaseNotesPanel from "./CaseNotesPanel";
 
 const navigation = [
   { icon: LayoutDashboard, label: "Command Center" },
@@ -620,6 +621,8 @@ const [caseActivity, setCaseActivity] = useState([]);
                   </div>
                 )}
               </section>
+
+              <CaseNotesPanel caseId={openedCase.case_id} />
             </div>
           ) : (
 

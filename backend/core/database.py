@@ -285,3 +285,38 @@ def get_case_activity(case_id):
         ).fetchall()
 
     return rows
+
+
+def initialize_case_notes_table():
+    with get_connection() as connection:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS case_notes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                case_id TEXT NOT NULL,
+                note TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+
+def add_case_note(case_id, note):
+    with get_connection() as connection:
+        connection.execute(
+            "INSERT INTO case_notes (case_id, note) VALUES (?, ?)",
+            (case_id, note),
+        )
+
+
+def get_case_notes(case_id):
+    with get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT id, case_id, note, created_at
+            FROM case_notes
+            WHERE case_id = ?
+            ORDER BY id DESC
+            """,
+            (case_id,),
+        ).fetchall()
+
+    return rows

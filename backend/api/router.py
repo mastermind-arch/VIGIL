@@ -1,6 +1,7 @@
-import re
+﻿import re
 from pathlib import Path
 from fastapi import APIRouter, HTTPException
+from backend.core.database import initialize_case_notes_table, add_case_note, get_case_notes
 from backend.schemas.evidence import EvidenceItem
 from backend.core.database import save_evidence, get_all_evidence, get_audit_history, save_evidence_link, get_evidence_links, evidence_exists, get_case_activity
 from backend.services.dependency_engine import validate_link
@@ -279,7 +280,7 @@ def list_case_evidence(case_id: str):
         }
         for row in rows
     ]
-from backend.core.database import initialize_case_evidence_table
+from backend.core.database import initialize_case_evidence_table, get_case_evidence, case_exists
 
 @router.get("/cases/{case_id}/activity")
 def get_case_activity_endpoint(case_id: str):
@@ -293,3 +294,45 @@ def get_case_activity_endpoint(case_id: str):
         }
         for row in rows
     ]
+
+
+@router.post("/cases/{case_id}/notes")
+def create_case_note(case_id: str, payload: dict):
+    initialize_case_notes_table()
+
+    if not case_exists(case_id):
+        raise HTTPException(status_code=404, detail="Case not found.")
+
+    note = payload.get("note")
+
+    if not isinstance(note, str) or not note.strip():
+        raise HTTPException(status_code=400, detail="Note cannot be empty.")
+
+    add_case_note(case_id, note.strip())
+
+    return {
+        "message": "Note added successfully.",
+        "case_id": case_id,
+        "note": note.strip(),
+    }
+
+
+@router.get("/cases/{case_id}/notes")
+def list_case_notes(case_id: str):
+    initialize_case_notes_table()
+
+    if not case_exists(case_id):
+        raise HTTPException(status_code=404, detail="Case not found.")
+
+    rows = get_case_notes(case_id)
+
+    return [
+        {
+            "id": row[0],
+            "case_id": row[1],
+            "note": row[2],
+            "created_at": row[3],
+        }
+        for row in rows
+    ]
+
