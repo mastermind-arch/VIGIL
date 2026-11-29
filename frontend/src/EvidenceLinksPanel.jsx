@@ -16,7 +16,7 @@ export default function EvidenceLinksPanel({ evidenceId, evidence = [] }) {
         params: { evidence_id: evidenceId },
       });
       const data = response.data;
-      setLinks(Array.isArray(data) ? data : data.links || []);
+      setLinks(Array.isArray(data) ? data : data.value || data.links || []);
     } catch (err) {
       setError(err.response?.data?.detail || "Unable to load record links.");
     } finally {
@@ -29,11 +29,16 @@ export default function EvidenceLinksPanel({ evidenceId, evidence = [] }) {
   }, [evidenceId]);
 
   function getOtherId(link) {
-    const sourceId = link.evidence_id || link.source_evidence_id;
-    const targetId = link.related_evidence_id || link.linked_evidence_id || link.target_evidence_id;
+    const sourceId = link.source_id || link.evidence_id || link.source_evidence_id;
+    const targetId =
+      link.target_id ||
+      link.related_evidence_id ||
+      link.linked_evidence_id ||
+      link.target_evidence_id;
 
-    if (sourceId === evidenceId) return targetId;
-    if (targetId === evidenceId) return sourceId;
+    if (String(sourceId) === String(evidenceId)) return targetId;
+    if (String(targetId) === String(evidenceId)) return sourceId;
+
     return targetId || sourceId;
   }
 
@@ -52,7 +57,11 @@ export default function EvidenceLinksPanel({ evidenceId, evidence = [] }) {
           <Network size={18} className="text-[#D6A342]" />
           <h3 className="font-medium">Evidence Relationships</h3>
         </div>
-        <button onClick={loadLinks} className="p-2 rounded-lg hover:bg-white/5 text-[#A6B7AA]" title="Refresh">
+        <button
+          onClick={loadLinks}
+          className="p-2 rounded-lg hover:bg-white/5 text-[#A6B7AA]"
+          title="Refresh"
+        >
           <RefreshCw size={16} />
         </button>
       </div>
@@ -67,15 +76,22 @@ export default function EvidenceLinksPanel({ evidenceId, evidence = [] }) {
       ) : error ? (
         <p className="text-sm text-red-400">{error}</p>
       ) : links.length === 0 ? (
-        <p className="text-sm text-[#A6B7AA]">No documented relationships for this record.</p>
+        <p className="text-sm text-[#A6B7AA]">
+          No documented relationships for this record.
+        </p>
       ) : (
         <div className="space-y-3">
           {links.map((link, index) => {
             const otherId = getOtherId(link);
-            const otherRecord = evidence.find((item) => item.evidence_id === otherId);
+            const otherRecord = evidence.find(
+              (item) => String(item.evidence_id) === String(otherId)
+            );
 
             return (
-              <div key={link.id || index} className="rounded-xl border border-white/10 p-3 space-y-3">
+              <div
+                key={link.id || index}
+                className="rounded-xl border border-white/10 p-3 space-y-3"
+              >
                 <div className="flex items-center justify-center gap-3 flex-wrap">
                   <div className="rounded-lg bg-[#111A18] px-3 py-2 text-sm font-medium">
                     {evidenceId}
