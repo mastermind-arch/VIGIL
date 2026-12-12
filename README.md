@@ -157,6 +157,10 @@ For request and response details, run the backend and open `/docs`.
 - Rule-based priority output is advisory and must be reviewed by an authorized human.
 - Do not use this prototype as the sole basis for investigative, legal or operational decisions.
 
+ ## Dashboard Preview
+
+![VIGIL Dashboard](docs/screenshots/vigil-dashboard.png)
+
 ## Roadmap
 
 Planned areas of further development include stronger input validation and API testing, authentication and role-based permissions, secure evidence ingestion and storage, more robust database-backed auditability, expanded workflow validation, security testing and deployment hardening. These items should not be interpreted as already implemented features.
